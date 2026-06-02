@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduPhysics - Kalkulator & Edukasi Fisika</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>EduPhysics Lab</h1>
+            <p>Pilih rumus, pelajari konsepnya, dan hitung hasilnya secara instan.</p>
+        </header>
+
+        <div class="card">
+            <div class="form-group">
+                <label for="formulaSelect">Pilih Rumus Fisika:</label>
+                <select id="formulaSelect">
+                    <option value="velocity">Kecepatan (Velocity)</option>
+                    <option value="acceleration">Percepatan (Acceleration)</option>
+                    <option value="fnet">Gaya Bersih (Net Force)</option>
+                </select>
+            </div>
+
+            <div id="dynamicInputs" class="inputs-grid"></div>
+
+            <div class="form-group" style="margin-top: 20px;">
+                <button id="calculateBtn">Hitung Sekarang</button>
+            </div>
+
+            <div id="resultBox" class="result-box">
+                <h3>Hasil Perhitungan:</h3>
+                <p id="resultText"></p>
+            </div>
+        </div>
+
+        <div class="card edu-section">
+            <h2 id="eduTitle">Edukasi Konsep</h2>
+            <div id="eduFormula" class="formula-display"></div>
+            <p id="eduDescription"></p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { calculateVelocity, calculateAcceleration, calculateFnet } from './js/formula.js';
+        import { formulaFields } from './js/fields.js';
+        import { educationContent } from './js/education.js';
+
+        const formulaSelect = document.getElementById("formulaSelect");
+        const dynamicInputs = document.getElementById("dynamicInputs");
+        const calculateBtn = document.getElementById("calculateBtn");
+        const resultBox = document.getElementById("resultBox");
+        const resultText = document.getElementById("resultText");
+
+        // Fungsi memperbarui UI (Input & Edukasi) berdasarkan rumus terpilih
+        function updateFormulaView() {
+            const selectedKey = formulaSelect.value;
+
+            // 1. Render Edukasi dari education.js
+            const edu = educationContent[selectedKey];
+            document.getElementById("eduTitle").innerText = `Edukasi: ${edu.title}`;
+            document.getElementById("eduFormula").innerText = edu.formulaStr;
+            document.getElementById("eduDescription").innerText = edu.description;
+
+            // 2. Render Form Input dari fields.js
+            dynamicInputs.innerHTML = "";
+            const fields = formulaFields[selectedKey];
+
+            fields.forEach(input => {
+                const formGroup = document.createElement("div");
+                formGroup.className = "form-group";
+                formGroup.innerHTML = `
+                <label for="${input.id}">${input.label}</label>
+                <input type="number" id="${input.id}" placeholder="${input.placeholder}" step="any">
+            `;
+                dynamicInputs.appendChild(formGroup);
+            });
+
+            resultBox.style.display = "none";
+        }
+
+        // Fungsi mengeksekusi kalkulasi berdasarkan fungsi dari formula.js
+        function handleCalculation() {
+            const selectedKey = formulaSelect.value;
+            const fields = formulaFields[selectedKey];
+            const vals = {};
+            let allValid = true;
+
+            // Validasi input kosong
+            fields.forEach(input => {
+                const element = document.getElementById(input.id);
+                const val = parseFloat(element.value);
+
+                if (isNaN(val)) {
+                    allValid = false;
+                    element.style.borderColor = "#ef4444";
+                } else {
+                    element.style.borderColor = "var(--border)";
+                    vals[input.id] = val;
+                }
+            });
+
+            if (!allValid) {
+                resultText.innerText = "Mohon isi semua field dengan angka yang valid.";
+                resultBox.style.backgroundColor = "#fef2f2";
+                resultBox.style.borderLeftColor = "#ef4444";
+                resultBox.style.display = "block";
+                return;
+            }
+
+            // Peta eksekusi fungsi kalkulasi
+            let output = "";
+            if (selectedKey === "velocity") {
+                output = calculateVelocity(vals.distance, vals.time);
+            } else if (selectedKey === "acceleration") {
+                output = calculateAcceleration(vals.vInitial, vals.vFinal, vals.time);
+            } else if (selectedKey === "fnet") {
+                output = calculateFnet(vals.mass, vals.accel);
+            }
+
+            // Tampilkan Hasil
+            resultText.innerText = output;
+            resultBox.style.backgroundColor = "#eff6ff";
+            resultBox.style.borderLeftColor = "var(--primary)";
+            resultBox.style.display = "block";
+        }
+
+        // Pasang Event Listener (Menggantikan properti 'onclick' / 'onchange' lama)
+        formulaSelect.addEventListener("change", updateFormulaView);
+        calculateBtn.addEventListener("click", handleCalculation);
+
+        // Jalankan inisialisasi awal saat modul selesai dimuat
+        updateFormulaView();
+    </script>
+
+</body>
+
+</html>
